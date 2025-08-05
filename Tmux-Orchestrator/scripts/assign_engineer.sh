@@ -1,5 +1,5 @@
 #!/bin/bash
-# This one is CORRECT - engineer assignments SHOULD create project files
+# Fixed assign_engineer.sh with absolute paths
 
 PM_SESSION=$1
 PROJECT_NAME=$2
@@ -14,11 +14,15 @@ fi
 ENGINEER_WINDOW="eng-$PROJECT_NAME-$ENGINEER_NUM"
 SESSION_NAME=$(echo "$PM_SESSION" | cut -d':' -f1)
 
+# Capture absolute path to root directory
+BASE_PATH=$(pwd)
+
 tmux new-window -t "$SESSION_NAME" -n "$ENGINEER_WINDOW"
-tmux send-keys -t "$SESSION_NAME:$ENGINEER_WINDOW" "cd $(pwd)" C-m
+tmux send-keys -t "$SESSION_NAME:$ENGINEER_WINDOW" "cd $BASE_PATH" C-m
 tmux send-keys -t "$SESSION_NAME:$ENGINEER_WINDOW" "export GEMINI_API_KEY=$GEMINI_API_KEY" C-m
 
-ENGINEER_ROLE=$(cat roles/engineer.md)
+# FIXED: Use absolute path for roles
+ENGINEER_ROLE=$(cat "$BASE_PATH/roles/engineer.md")
 
 TASK_ASSIGNMENT="You are ENGINEER #$ENGINEER_NUM for project: $PROJECT_NAME
 
@@ -37,8 +41,8 @@ INSTRUCTIONS:
 Current session: $SESSION_NAME:$ENGINEER_WINDOW
 Begin implementation now."
 
-# CORRECT: Engineer assignments SHOULD use project name to create files
-./send-gemini-message.sh "$SESSION_NAME:$ENGINEER_WINDOW" "$TASK_ASSIGNMENT" 0.7 2048 "$PROJECT_NAME"
+# FIXED: Use absolute path for send-gemini-message.sh
+"$BASE_PATH/send-gemini-message.sh" "$SESSION_NAME:$ENGINEER_WINDOW" "$TASK_ASSIGNMENT" 0.7 2048 "$PROJECT_NAME"
 
 echo "✅ Engineer $ENGINEER_NUM assigned to $PROJECT_NAME"
 echo "📋 Window: $SESSION_NAME:$ENGINEER_WINDOW"

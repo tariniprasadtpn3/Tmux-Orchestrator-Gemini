@@ -46,7 +46,7 @@ Dedicated session: $SESSION_NAME
 Waiting for project specification."
 fi
 
-./send-gemini-message.sh "$SESSION_NAME:pm-$PROJECT_NAME" "$PM_PROMPT" 0.7 2048 "$PROJECT_NAME"
+../send-gemini-message.sh "$SESSION_NAME:pm-$PROJECT_NAME" "$PM_PROMPT" 0.7 2048 "$PROJECT_NAME"
 
 echo "✅ Created dedicated project session: $SESSION_NAME"
 echo "📋 To access: tmux attach -t $SESSION_NAME"

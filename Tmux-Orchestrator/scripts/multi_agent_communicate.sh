@@ -18,8 +18,7 @@ $MESSAGE
 
 [REPLY EXPECTED: Acknowledge receipt and provide status]"
 
-# FIXED: Remove project name - coordination messages shouldn't create files
-./send-gemini-message.sh "$TARGET_SESSION" "$ENHANCED_MESSAGE" 0.7 2048
+../send-gemini-message.sh "$TARGET_SESSION" "$ENHANCED_MESSAGE" 0.7 2048
 
 echo "[$(date)] CROSS-SESSION: $SOURCE_SESSION -> $TARGET_SESSION: $MESSAGE" >> multi_agent_communication.log
 

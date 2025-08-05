@@ -45,9 +45,9 @@ fi
 
 # Send project creation command
 if [ -n "$SPEC_FILE" ]; then
-    ./send-gemini-message.sh "$SESSION_NAME:$PM_WINDOW" "You are a Project Manager. $DESCRIPTION" 0.7 2048 "$PROJECT_NAME" "$SPEC_FILE"
+    ../send-gemini-message.sh "$SESSION_NAME:$PM_WINDOW" "You are a Project Manager. $DESCRIPTION" 0.7 2048 "$PROJECT_NAME" "$SPEC_FILE"
 else
-    ./send-gemini-message.sh "$SESSION_NAME:$PM_WINDOW" "You are a Project Manager. $DESCRIPTION. Create all necessary files and structure for this project." 0.7 2048 "$PROJECT_NAME"
+    ../send-gemini-message.sh "$SESSION_NAME:$PM_WINDOW" "You are a Project Manager. $DESCRIPTION. Create all necessary files and structure for this project." 0.7 2048 "$PROJECT_NAME"
 fi
 
 echo ""

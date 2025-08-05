@@ -9,7 +9,8 @@ from datetime import datetime, timedelta
 import pickle
 import re
 
-# Configure logging
+os.makedirs('log/gemini', exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -27,7 +28,7 @@ class GeminiRateLimiter:
         self.request_times = []
         self.daily_count = 0
         self.last_reset = datetime.now().date()
-        self.state_file = "rate_limiter_state.pkl"
+        self.state_file = "log/rate_limiter_state.pkl"
         self.load_state()
 
     def load_state(self):
