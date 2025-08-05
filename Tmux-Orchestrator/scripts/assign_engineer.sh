@@ -22,7 +22,7 @@ tmux send-keys -t "$SESSION_NAME:$ENGINEER_WINDOW" "cd $BASE_PATH" C-m
 tmux send-keys -t "$SESSION_NAME:$ENGINEER_WINDOW" "export GEMINI_API_KEY=$GEMINI_API_KEY" C-m
 
 # FIXED: Use absolute path for roles
-ENGINEER_ROLE=$(cat "$BASE_PATH/roles/engineer.md")
+ENGINEER_ROLE=$(cat "../roles/engineer.md")
 
 TASK_ASSIGNMENT="You are ENGINEER #$ENGINEER_NUM for project: $PROJECT_NAME
 
@@ -41,8 +41,7 @@ INSTRUCTIONS:
 Current session: $SESSION_NAME:$ENGINEER_WINDOW
 Begin implementation now."
 
-# FIXED: Use absolute path for send-gemini-message.sh
-"$BASE_PATH/send-gemini-message.sh" "$SESSION_NAME:$ENGINEER_WINDOW" "$TASK_ASSIGNMENT" 0.7 2048 "$PROJECT_NAME"
+"../send-gemini-message.sh" "$SESSION_NAME:$ENGINEER_WINDOW" "$TASK_ASSIGNMENT" 0.7 2048 "$PROJECT_NAME"
 
 echo "✅ Engineer $ENGINEER_NUM assigned to $PROJECT_NAME"
 echo "📋 Window: $SESSION_NAME:$ENGINEER_WINDOW"

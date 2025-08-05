@@ -9,13 +9,13 @@ from datetime import datetime, timedelta
 import pickle
 import re
 
-os.makedirs('log/gemini', exist_ok=True)
+os.makedirs('../log/gemini', exist_ok=True)
 
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('log/gemini/gemini_orchestrator.log'),
+        logging.FileHandler('../log/gemini/gemini_orchestrator.log'),
         logging.StreamHandler()
     ]
 )
@@ -86,7 +86,7 @@ class GeminiRateLimiter:
 
 
 class FileManager:
-    def __init__(self, base_project_dir="projects"):
+    def __init__(self, base_project_dir="../projects"):
         self.base_project_dir = base_project_dir
         self.ensure_base_dir()
 
@@ -378,8 +378,7 @@ def main():
     project_name = sys.argv[4] if len(sys.argv) > 4 else None
     spec_file = sys.argv[5] if len(sys.argv) > 5 else None
 
-    api_key = os.getenv('GEMINI_API_KEY')
-
+    api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         print("ERROR: Please set GEMINI_API_KEY environment variable")
         print("Get your free key from: https://aistudio.google.com")

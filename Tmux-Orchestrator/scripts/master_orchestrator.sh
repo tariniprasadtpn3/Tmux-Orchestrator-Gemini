@@ -18,7 +18,7 @@ tmux send-keys -t "$TMUX_SESSION:master" "cd $(pwd)" C-m
 tmux send-keys -t "$TMUX_SESSION:master" "export GEMINI_API_KEY=$GEMINI_API_KEY" C-m
 
 # FIXED: Use ./send-gemini-message.sh instead of ../send-gemini-message.sh
-./send-gemini-message.sh "$TMUX_SESSION:master" "You are the MASTER ORCHESTRATOR managing the multi-session system.
+../send-gemini-message.sh "$TMUX_SESSION:master" "You are the MASTER ORCHESTRATOR managing the multi-session system.
 1. Coordinate project managers across sessions.
 2. Monitor system health.
 3. Schedule system-wide check-ins.

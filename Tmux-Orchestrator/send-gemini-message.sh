@@ -16,7 +16,7 @@ readonly BLUE='\033[0;34m'
 readonly NC='\033[0m'
 
 # Ensure log directory exists
-mkdir -p log/tmux
+mkdir -p ../log/tmux
 
 log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> log/tmux/tmux_orchestrator.log
@@ -88,11 +88,11 @@ if [ -n "$SPEC_FILE" ]; then
     if [ -f "project_specifications/$SPEC_FILE" ]; then
         SPEC_PATH="project_specifications/$SPEC_FILE"
         log_message "Using specification file: $SPEC_PATH"
-        COMMAND="python3 llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS '$PROJECT_NAME' '$SPEC_PATH'"
+        COMMAND="python3 ../llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS '$PROJECT_NAME' '$SPEC_PATH'"
     elif [ -f "$SPEC_FILE" ]; then
         SPEC_PATH="$SPEC_FILE"
         log_message "Using specification file: $SPEC_PATH"
-        COMMAND="python3 llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS '$PROJECT_NAME' '$SPEC_PATH'"
+        COMMAND="python3 ../llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS '$PROJECT_NAME' '$SPEC_PATH'"
     else
         log_error "Specification file '$SPEC_FILE' not found"
         echo -e "${YELLOW}Searched in:${NC}"
@@ -103,9 +103,9 @@ if [ -n "$SPEC_FILE" ]; then
         exit 1
     fi
 elif [ -n "$PROJECT_NAME" ] && [ "$PROJECT_NAME" != "" ]; then
-    COMMAND="python3 llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS '$PROJECT_NAME'"
+    COMMAND="python3 ../llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS '$PROJECT_NAME'"
 else
-    COMMAND="python3 llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS"
+    COMMAND="python3 ../llm_interface.py '$ESCAPED_MESSAGE' $TEMPERATURE $MAX_TOKENS"
 fi
 
 # Enhanced logging
@@ -177,7 +177,7 @@ else
     echo ""
     echo -e "${YELLOW}📁 Expected structure:${NC}"
     echo "  $(pwd)/"
-    echo "  ├── llm_interface.py"
+    echo "  ├── ../llm_interface.py"
     echo "  ├── project_specifications/"
     echo "  └── projects/"
     exit 1
