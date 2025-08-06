@@ -220,52 +220,262 @@ class GeminiInterface:
 
         return code_blocks
 
-    def create_files_from_response(self, response, project_name):
-        """Extract code blocks from response and create files"""
+    def create_files_from_response(self, response, project_name, agent_role='engineer'):
+        """Dynamic multi-framework file creation with smart content detection"""
         code_blocks = self.extract_code_blocks(response)
         created_files = []
 
+        # Role-based file extension permissions
+        role_permissions = {
+            'engineer': ['py', 'js', 'jsx', 'ts', 'tsx', 'vue', 'html', 'css', 'scss', 'json', 'md', 'txt', 'sh', 'sql',
+                         'yaml', 'yml', 'xml', 'env'],
+            'project_manager': [],  # PM creates no files
+            'master': []  # Master creates no files
+        }
+
+        allowed_extensions = role_permissions.get(agent_role, [])
+
+        # Restrict file creation for non-engineer roles
+        if agent_role in ['master', 'project_manager']:
+            print(f"⚠️  Role '{agent_role}' restricted from creating files. Only engineers create deliverables.")
+            return []
+
         if not code_blocks:
-            # If no code blocks found, save the entire response as text
-            filepath = self.file_manager.save_generated_content(response, project_name, "response")
+            # Handle single block of code without markdown formatting
+            filename_hint = self._detect_filename_from_content(response, project_name, 0)
+            filepath = self.file_manager.save_generated_content(response, project_name, filename_hint)
             if filepath:
                 created_files.append(filepath)
         else:
-            # Create files for each code block
+            # Process multiple code blocks
             for i, block in enumerate(code_blocks):
-                language = block['language']
-                code = block['code']
+                language = block.get('language', 'plaintext')
+                code = block.get('code', '')
 
-                # Generate filename based on language
-                if language in ['python', 'py']:
-                    filename_hint = f"script_{i + 1}"
-                elif language in ['javascript', 'js']:
-                    filename_hint = f"script_{i + 1}"
-                elif language in ['html']:
-                    filename_hint = f"page_{i + 1}"
-                elif language in ['css']:
-                    filename_hint = f"styles_{i + 1}"
-                elif language in ['sh', 'bash']:
-                    filename_hint = f"script_{i + 1}"
-                elif language in ['sql']:
-                    filename_hint = f"query_{i + 1}"
-                elif language in ['json']:
-                    filename_hint = f"config_{i + 1}"
-                elif language in ['md', 'markdown']:
-                    filename_hint = f"readme_{i + 1}"
-                else:
-                    filename_hint = f"file_{i + 1}"
+                # Extract filename from comments or detect from content
+                filename_hint = self._extract_filename_from_comments(code) or \
+                                self._detect_filename_from_content(code, project_name, i, language)
+
+                # Check file extension permissions
+                file_ext = filename_hint.split('.')[-1] if '.' in filename_hint else 'txt'
+                if file_ext not in allowed_extensions:
+                    print(f"⚠️  Skipping {filename_hint} - extension '{file_ext}' not allowed for role '{agent_role}'")
+                    continue
 
                 filepath = self.file_manager.save_generated_content(code, project_name, filename_hint)
                 if filepath:
                     created_files.append(filepath)
 
         if created_files:
-            print(f"\n📁 All files created in project folder: projects/{project_name}/")
-            return created_files
+            print(f"\n📁 Created {len(created_files)} files in project folder: projects/{project_name}/")
+            for file in created_files:
+                print(f"   ✅ {os.path.basename(file)}")
         else:
             print("⚠️  No files were created")
-            return []
+
+        return created_files
+
+    def _extract_filename_from_comments(self, code):
+        """Extract filename from code comments"""
+        lines = code.splitlines()[:5]  # Check first 5 lines
+
+        for line in lines:
+            line_clean = line.strip().lower()
+            # Look for various filename comment patterns
+            patterns = [
+                '# filename:', '# file:', '// filename:', '// file:',
+                '<!-- filename:', '/* filename:', '# filepath:', '// filepath:'
+            ]
+
+            for pattern in patterns:
+                if line_clean.startswith(pattern):
+                    filename = line.split(':', 1)[1].strip()
+                    # Remove common comment endings
+                    filename = filename.replace('-->', '').replace('*/', '').strip()
+                    return filename
+
+        return None
+
+    def _detect_filename_from_content(self, code, project_name, index, language='python'):
+        """Smart filename detection based on code content and patterns"""
+        code_lower = code.lower()
+
+        # Framework-specific detection patterns
+        if language in ['python', 'py']:
+            return self._detect_python_filename(code, code_lower, index)
+        elif language in ['javascript', 'js']:
+            return self._detect_javascript_filename(code, code_lower, index)
+        elif language in ['jsx']:
+            return self._detect_react_filename(code, code_lower, index)
+        elif language in ['typescript', 'ts']:
+            return self._detect_typescript_filename(code, code_lower, index)
+        elif language in ['tsx']:
+            return self._detect_react_ts_filename(code, code_lower, index)
+        elif language in ['vue']:
+            return self._detect_vue_filename(code, code_lower, index)
+        elif language in ['html']:
+            return self._detect_html_filename(code, code_lower, index)
+        elif language in ['css', 'scss']:
+            return self._detect_css_filename(code, code_lower, index)
+        elif language in ['json']:
+            return self._detect_json_filename(code, code_lower, index)
+        elif language in ['markdown', 'md']:
+            return 'README.md'
+        elif language in ['shell', 'sh', 'bash']:
+            return f'script_{index + 1}.sh'
+        elif language in ['sql']:
+            return f'query_{index + 1}.sql'
+        else:
+            return f'file_{index + 1}.txt'
+
+    def _detect_python_filename(self, code, code_lower, index):
+        """Detect Python framework-specific filenames"""
+        # Django detection
+        if 'django' in code_lower:
+            if 'manage.py' in code or 'django.core.management' in code:
+                return 'manage.py'
+            elif 'installed_apps' in code_lower or 'databases' in code_lower:
+                return 'settings.py'
+            elif 'urlpatterns' in code_lower and 'path(' in code:
+                return 'urls.py'
+            elif 'class.*view' in code_lower or 'apiview' in code_lower:
+                return 'views.py'
+            elif 'class.*model' in code_lower or 'models.model' in code_lower:
+                return 'models.py'
+            elif 'serializer' in code_lower:
+                return 'serializers.py'
+            elif 'admin.site.register' in code_lower:
+                return 'admin.py'
+            elif 'appconfig' in code_lower:
+                return 'apps.py'
+
+        # Flask detection
+        elif 'flask' in code_lower:
+            if 'flask(__name__)' in code_lower or 'app = flask' in code_lower:
+                return 'app.py'
+            elif '@app.route' in code_lower:
+                return 'routes.py'
+            elif 'sqlalchemy' in code_lower and 'class' in code_lower:
+                return 'models.py'
+            elif 'blueprint' in code_lower:
+                return 'blueprints.py'
+
+        # FastAPI detection
+        elif 'fastapi' in code_lower:
+            if 'fastapi()' in code_lower:
+                return 'main.py'
+            elif '@app.get' in code_lower or '@app.post' in code_lower:
+                return 'routers.py'
+            elif 'pydantic' in code_lower and 'basemodel' in code_lower:
+                return 'schemas.py'
+
+        # General Python patterns
+        elif 'def test_' in code_lower or 'unittest' in code_lower:
+            return 'tests.py'
+        elif 'requirements' in code_lower or 'install_requires' in code_lower:
+            return 'requirements.txt'
+        elif 'def main(' in code_lower and 'if __name__' in code_lower:
+            return 'main.py'
+        elif 'class' in code_lower and 'def __init__' in code_lower:
+            return 'models.py'
+        else:
+            return f'script_{index + 1}.py'
+
+    def _detect_javascript_filename(self, code, code_lower, index):
+        """Detect JavaScript framework-specific filenames"""
+        # Node.js/Express detection
+        if 'express' in code_lower:
+            if 'express()' in code_lower or 'app = express' in code_lower:
+                return 'app.js'
+            elif 'app.listen' in code_lower:
+                return 'server.js'
+            elif 'router.' in code_lower or 'express.router' in code_lower:
+                return 'routes.js'
+            elif 'middleware' in code_lower:
+                return 'middleware.js'
+
+        # General Node.js patterns
+        elif 'require(' in code_lower or 'module.exports' in code_lower:
+            if 'package.json' in code_lower:
+                return 'package.json'
+            else:
+                return 'index.js'
+
+        # Browser JavaScript
+        elif 'document.' in code_lower or 'window.' in code_lower:
+            return 'script.js'
+
+        else:
+            return f'script_{index + 1}.js'
+
+    def _detect_react_filename(self, code, code_lower, index):
+        """Detect React component filenames"""
+        if 'function app' in code_lower or 'const app' in code_lower:
+            return 'App.jsx'
+        elif 'reactdom.render' in code_lower or 'createroot' in code_lower:
+            return 'index.jsx'
+        elif 'function' in code_lower and 'return (' in code_lower:
+            # Extract component name from function
+            lines = code.splitlines()
+            for line in lines:
+                if 'function ' in line and '(' in line:
+                    func_name = line.split('function ')[1].split('(')[0].strip()
+                    return f'{func_name}.jsx'
+            return f'Component_{index + 1}.jsx'
+        else:
+            return f'Component_{index + 1}.jsx'
+
+    def _detect_typescript_filename(self, code, code_lower, index):
+        """Detect TypeScript filenames"""
+        if 'interface' in code_lower or 'type ' in code_lower:
+            return 'types.ts'
+        elif 'class' in code_lower and 'constructor' in code_lower:
+            return 'models.ts'
+        elif 'export default' in code_lower:
+            return 'index.ts'
+        else:
+            return f'script_{index + 1}.ts'
+
+    def _detect_react_ts_filename(self, code, code_lower, index):
+        """Detect React TypeScript component filenames"""
+        if 'function app' in code_lower:
+            return 'App.tsx'
+        elif 'reactdom' in code_lower:
+            return 'index.tsx'
+        else:
+            return f'Component_{index + 1}.tsx'
+
+    def _detect_vue_filename(self, code, code_lower, index):
+        """Detect Vue.js component filenames"""
+        if '<template>' in code_lower and '<script>' in code_lower:
+            return f'Component_{index + 1}.vue'
+        else:
+            return f'Component_{index + 1}.vue'
+
+    def _detect_html_filename(self, code, code_lower, index):
+        """Detect HTML filenames"""
+        if '<!doctype html>' in code_lower or '<html>' in code_lower:
+            return 'index.html'
+        else:
+            return f'page_{index + 1}.html'
+
+    def _detect_css_filename(self, code, code_lower, index):
+        """Detect CSS filenames"""
+        if '@import' in code_lower or 'variables' in code_lower:
+            return 'styles.css'
+        else:
+            return f'styles_{index + 1}.css'
+
+    def _detect_json_filename(self, code, code_lower, index):
+        """Detect JSON configuration filenames"""
+        if 'name' in code_lower and 'version' in code_lower and 'dependencies' in code_lower:
+            return 'package.json'
+        elif 'compilerOptions' in code_lower:
+            return 'tsconfig.json'
+        elif 'extends' in code_lower and 'rules' in code_lower:
+            return '.eslintrc.json'
+        else:
+            return f'config_{index + 1}.json'
 
     def call_gemini(self, prompt, max_retries=3, temperature=0.7, max_tokens=2048):
         """Call Google Gemini API with rate limiting and retry logic"""
